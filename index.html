@@ -188,10 +188,10 @@
     }
     @media (max-width: 600px) {
       .app-shell { padding-top: 12px; }
-      .topbar { margin-bottom: 14px; }
+      .topbar { align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
       .brand small { display: none; }
-      .topbar .ghost-button { font-size: .85rem; padding-inline: 8px; }
-      .topbar-actions { gap: 3px; }
+      .topbar .ghost-button, .topbar .secondary-button { font-size: .85rem; padding-inline: 8px; }
+      .topbar-actions { flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
       #installButton { font-size: .82rem; padding-inline: 10px; }
       .hero-copy::after { width: 120px; height: 120px; }
       .profile-mini { grid-template-columns: 1fr; }
@@ -228,7 +228,8 @@
       <div class="brand"><span class="brand-mark">M</span><span>Menut<small>menja bé, compra el que cal</small></span></div>
       <div class="topbar-actions">
         <button class="primary-button" id="installButton" type="button" hidden>Instal·la</button>
-        <button class="ghost-button" id="resetButton" type="button">Comença de nou</button>
+        <button class="secondary-button" id="profileButton" type="button">El meu perfil</button>
+        <button class="ghost-button" id="resetButton" type="button">Nova setmana</button>
       </div>
     </header>
 
@@ -256,9 +257,9 @@
       <section class="panel active" id="step1" data-step="1">
         <div class="panel-head">
           <div>
-            <div class="eyebrow">Pas 1 de 4</div>
-            <h2>Primer, coneguem el teu ritme</h2>
-            <p>No busquem una dieta perfecta ni restrictiva. Aquestes dades només serveixen per adaptar varietat, racions, temps i pressupost.</p>
+            <div class="eyebrow">Perfil guardat</div>
+            <h2>El teu perfil</h2>
+            <p>Aquestes preferències es reutilitzen cada setmana. Les pots editar quan vulguis des del botó «El meu perfil».</p>
           </div>
         </div>
         <form id="profileForm">
@@ -310,15 +311,15 @@
               <span class="check-pill"><input id="e-micro" type="checkbox" name="equipment" value="microwave" checked><label for="e-micro">Microones</label></span>
             </div></fieldset>
           </div>
-          <div class="actions"><span class="help">Les dades queden només en aquest dispositiu.</span><div class="actions-right"><button class="primary-button" type="submit">Veure aliments adequats →</button></div></div>
+          <div class="actions"><span class="help" id="profileSaveStatus">En continuar, el perfil queda guardat només en aquest dispositiu.</span><div class="actions-right"><button class="primary-button" type="submit">Desa el perfil i continua →</button></div></div>
         </form>
       </section>
 
       <section class="panel" id="step2" data-step="2">
-        <div class="panel-head"><div><div class="eyebrow">Pas 2 de 4</div><h2>Tria de 5 a 10 protagonistes</h2><p>Et mostrem aliments compatibles amb les preferències indicades. Els acompanyaments necessaris s’afegiran automàticament.</p></div></div>
+        <div class="panel-head"><div><div class="eyebrow">Pas 2 de 4</div><h2>Tria de 4 a 8 protagonistes</h2><p>Només hi trobaràs aliments que poden ser la base d’un plat: carns, peixos, ous, proteïnes vegetals, llegums, cereals i tubercles. Les verdures, fruites, espècies i altres acompanyaments s’afegiran automàticament.</p></div></div>
         <div class="toolbar"><label class="sr-only" for="foodSearch">Cerca aliments</label><input id="foodSearch" type="search" placeholder="Cerca pollastre, llegums, arròs…"><select id="priceStore" aria-label="Botiga per veure preus"><option value="best">Millor preu de les botigues triades</option><option value="mercadona">Mercadona</option><option value="bonpreu">Bonpreu</option><option value="alcampo">Alcampo</option></select></div>
         <div class="chips" id="categoryChips" aria-label="Categories"></div>
-        <div class="selection-bar"><div><strong><span id="selectedCount">0</span> aliments seleccionats</strong><span class="help" id="selectionHelp">En falten 5 per continuar</span></div><button id="clearSelection" class="ghost-button" type="button">Neteja</button></div>
+        <div class="selection-bar"><div><strong><span id="selectedCount">0</span> aliments seleccionats</strong><span class="help" id="selectionHelp">En falten 4 per continuar</span></div><button id="clearSelection" class="ghost-button" type="button">Neteja</button></div>
         <div class="food-grid" id="foodGrid"></div>
         <div class="empty" id="foodEmpty" hidden>No hi ha aliments que coincideixin amb aquests filtres.</div>
         <div class="source-box"><p><strong>Sobre disponibilitat i preus:</strong> són productes bàsics habituals i preus orientatius per envàs, revisats el 19/07/2026. Poden variar per botiga, codi postal i promoció; a la llista final els podràs corregir.</p></div>
@@ -447,6 +448,12 @@
     ];
 
     const F = Object.fromEntries(FOODS.map(item => [item.id, item]));
+    const MAIN_CATEGORIES = ['Proteïnes', 'Llegums', 'Cereals i tubercles'];
+    const MAIN_FOOD_IDS = new Set([
+      'chicken','turkey','lean-beef','eggs','salmon','hake','cod','tuna','sardines','tofu','tempeh','soy-textured',
+      'chickpeas','lentils','beans','black-beans','edamame',
+      'brown-rice','whole-pasta','quinoa','couscous','potato','sweet-potato'
+    ]);
     const ing = (id, qty) => ({ id, qty });
     const recipe = (id, name, meal, mins, ingredients, tags=[]) => ({ id, name, meal, mins, ingredients, tags });
     const RECIPES = [
@@ -485,8 +492,10 @@
     ];
 
     const STORAGE_KEY = 'menut-setmanal-v1';
+    const PROFILE_KEY = 'menut-perfil-v1';
     const defaults = { step: 1, maxStep: 1, profile: null, selected: [], proposals: [], chosen: null, shopping: [], checked: {}, packs: {}, prices: {}, storeMode: 'best', hideDone: false, category: 'Tots' };
     let state = loadState();
+    state.selected = state.selected.filter(id => MAIN_FOOD_IDS.has(id));
 
     const $ = (selector, root=document) => root.querySelector(selector);
     const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
@@ -495,10 +504,15 @@
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
     function loadState() {
-      try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
+      try {
+        const weekly = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        const savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+        return { ...defaults, ...weekly, profile:savedProfile || weekly.profile || null };
+      }
       catch { return { ...defaults }; }
     }
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function saveProfile(profile) { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); }
     function showToast(message) {
       const toast = $('#toast'); toast.textContent = message; toast.classList.add('show');
       clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
@@ -575,11 +589,11 @@
 
     function renderCategoryChips() {
       const target = $('#categoryChips');
-      target.innerHTML = ['Tots', ...CATEGORIES].map(cat => `<button type="button" class="chip ${state.category === cat ? 'active':''}" data-category="${cat}">${cat}</button>`).join('');
+      target.innerHTML = ['Tots', ...MAIN_CATEGORIES].map(cat => `<button type="button" class="chip ${state.category === cat ? 'active':''}" data-category="${cat}">${cat}</button>`).join('');
     }
     function getVisibleFoods() {
       const query = normalize($('#foodSearch').value);
-      return FOODS.filter(item => dietAllows(item)).filter(item => state.category === 'Tots' || item.category === state.category).filter(item => !query || normalize(item.name + ' ' + item.tags.join(' ')).includes(query));
+      return FOODS.filter(item => MAIN_FOOD_IDS.has(item.id)).filter(item => dietAllows(item)).filter(item => state.category === 'Tots' || item.category === state.category).filter(item => !query || normalize(item.name + ' ' + item.tags.join(' ')).includes(query));
     }
     function renderFoods() {
       renderCategoryChips();
@@ -603,12 +617,15 @@
     function updateSelectionBar() {
       const count = state.selected.length;
       $('#selectedCount').textContent = count;
-      $('#selectionHelp').textContent = count < 5 ? `En falten ${5-count} per continuar` : count > 10 ? 'Pots continuar, però 5–10 dona més coherència' : 'Perfecte: ja podem construir els menús';
-      $('#generateButton').disabled = count < 5;
+      $('#selectionHelp').textContent = count < 4 ? `En falten ${4-count} per continuar` : 'Perfecte: ja podem construir els menús';
+      $('#generateButton').disabled = count < 4;
     }
     function toggleFood(id) {
+      if (!MAIN_FOOD_IDS.has(id)) return;
       const set = new Set(state.selected);
-      if (set.has(id)) set.delete(id); else set.add(id);
+      if (set.has(id)) set.delete(id);
+      else if (set.size >= 8) { showToast('Pots triar un màxim de 8 protagonistes.'); return; }
+      else set.add(id);
       state.selected = [...set]; state.proposals = []; state.chosen = null; state.shopping = []; state.maxStep = Math.min(state.maxStep, 2); saveState(); renderFoods();
     }
 
@@ -759,7 +776,7 @@
       event.preventDefault();
       try {
         const profile = profileFromForm(event.currentTarget);
-        state.profile = profile; state.selected = state.selected.filter(id => dietAllows(F[id],profile)); state.proposals=[]; state.chosen=null; state.shopping=[]; state.maxStep=2; state.step=2; state.storeMode='best'; saveState(); updateHero(); goToStep(2,true);
+        state.profile = profile; saveProfile(profile); state.selected = state.selected.filter(id => MAIN_FOOD_IDS.has(id) && dietAllows(F[id],profile)); state.proposals=[]; state.chosen=null; state.shopping=[]; state.maxStep=2; state.step=2; state.storeMode='best'; saveState(); updateHero(); goToStep(2,true); showToast('Perfil desat en aquest dispositiu.');
         if (profile.age < 18 || profile.medical.length) showToast('Farem una proposta general i flexible; revisa-la amb un professional.');
       } catch (error) { showToast(error.message); }
     });
@@ -797,14 +814,20 @@
       installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#installButton').hidden = true;
     });
     window.addEventListener('appinstalled', () => { $('#installButton').hidden = true; showToast('Menut ja és a la pantalla d’inici'); });
-    $$('.step-button').forEach(btn => btn.addEventListener('click', () => goToStep(Number(btn.dataset.go))));
+    $('#profileButton').addEventListener('click', () => { restoreForm(); goToStep(1,true); });
+    $('.step-button').forEach(btn => btn.addEventListener('click', () => goToStep(Number(btn.dataset.go))));
     $$('[data-back]').forEach(btn => btn.addEventListener('click', () => goToStep(Number(btn.dataset.back))));
     $('#resetButton').addEventListener('click', () => {
-      if (!confirm('Vols esborrar el perfil, els menús i la llista actual?')) return;
-      localStorage.removeItem(STORAGE_KEY); state={...defaults}; $('#profileForm').reset(); updateHero(); goToStep(1,true); showToast('Hem començat de nou');
+      if (!confirm('Vols començar una setmana nova? Mantindrem el teu perfil guardat.')) return;
+      const profile = state.profile;
+      localStorage.removeItem(STORAGE_KEY);
+      state={...defaults, profile, step:profile ? 2 : 1, maxStep:profile ? 2 : 1};
+      $('#profileForm').reset(); restoreForm(); saveState(); updateHero(); goToStep(state.step,true);
+      showToast(profile ? 'Setmana nova: hem mantingut el teu perfil.' : 'Hem començat de nou.');
     });
 
-    restoreForm(); updateHero();
+    if (state.profile) saveProfile(state.profile);
+    restoreForm(); updateHero(); saveState();
     if (state.profile && state.maxStep >= 2) renderFoods();
     if (state.proposals.length && state.maxStep >= 3) renderProposals();
     if (state.shopping.length && state.maxStep >= 4) renderShopping();
